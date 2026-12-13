@@ -1,0 +1,80 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>VentureLens AI</title>
+<meta name="claude:search" content="VentureLens AI is a business feasibility tool for Islamabad and Rawalpindi. Pick a business type, city and budget to rank neighbourhoods by opportunity score, see startup cost, monthly profit and break-even, and test what-if scenarios. Figures are illustrative estimates.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef2f1;--card:#fff;--ink:#12242b;--mut:#5b6b70;--line:#d5dedd;--ac:#0b7a63;--bad:#b4410f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1a1e;--card:#15262b;--ink:#e6efee;--mut:#93a6a9;--line:#27393e;--ac:#3fc3a3;--bad:#f08a55}}
+:root[data-theme="dark"]{--bg:#0e1a1e;--card:#15262b;--ink:#e6efee;--mut:#93a6a9;--line:#27393e;--ac:#3fc3a3;--bad:#f08a55}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+.w{max-width:1000px;margin:0 auto;padding:20px 16px 40px}h1{font:700 30px/1.1 Georgia,serif;margin:0}h2{font:600 18px Georgia,serif;margin:0 0 8px}
+.sub{color:var(--mut);margin:6px 0 18px;max-width:60ch}.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}label{display:block;font-size:14px;color:var(--mut)}
+select,input[type=number]{width:100%;padding:9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+.g{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:14px}@media(max-width:760px){.g{grid-template-columns:1fr}}
+.row{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px;border-radius:8px;margin-bottom:8px;cursor:pointer;font:inherit}
+.row[aria-pressed=true]{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}.row:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ac)}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:6px}.bar i{display:block;height:100%;background:var(--ac);border-radius:3px}
+.sc{font:700 64px/1 Georgia,serif;color:var(--ac)}.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}.k div{border-left:3px solid var(--ac);padding-left:10px}
+.k b{display:block;font-size:19px}.k span{font-size:13px;color:var(--mut)}.warn{color:var(--bad);font-weight:600}
+.sw{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.sw{grid-template-columns:1fr}}ul{margin:4px 0;padding-left:18px}
+svg{width:100%;height:auto}small{color:var(--mut)}
+</style></head><body><div class="w">
+<h1>VentureLens AI</h1><p class="sub">Compare neighbourhoods in Islamabad and Rawalpindi for a new business. See where it can earn, and when it pays itself back.</p>
+<div class="card ctl"><label>Business<select id="t"></select></label><label>City<select id="c"><option>Islamabad</option><option>Rawalpindi</option></select></label><label>Your budget (PKR)<input id="b" type="number" value="8000000" step="500000" min="0"></label></div>
+<div class="g"><div><h2>Neighbourhood ranking</h2><div id="list"></div></div><div id="out"></div></div>
+<p><small>Area data is a seed set of illustrative estimates for demonstration, not measured market data. Verify rent, footfall and competitors on the ground before investing.</small></p></div>
+<script>
+const VL=(()=>{
+const clamp=(x,a=0,b=100)=>Math.max(a,Math.min(b,x));
+const TYPES={
+cafe:{n:'Café',capex:3500000,sq:900,tk:850,cu:110,cogs:.34,staff:260000,inc:62},
+gym:{n:'Gym',capex:6000000,sq:2500,tk:3000,cu:45,cogs:.05,staff:300000,inc:68},
+pharmacy:{n:'Pharmacy',capex:4500000,sq:600,tk:1400,cu:90,cogs:.72,staff:150000,inc:52},
+bakery:{n:'Bakery',capex:2500000,sq:700,tk:650,cu:150,cogs:.45,staff:200000,inc:55},
+salon:{n:'Salon',capex:2800000,sq:800,tk:2800,cu:20,cogs:.15,staff:230000,inc:66},
+tutoring:{n:'Tutoring centre',capex:1500000,sq:1200,tk:6000,cu:12,cogs:.05,staff:220000,inc:58}};
+const A=(c,n,rent,foot,inc,comp)=>({c,n,rent,foot,inc,comp});
+const AREAS=[A('Islamabad','F-7 Markaz',260,88,85,80),A('Islamabad','F-10 Markaz',200,80,80,70),A('Islamabad','G-11 Markaz',130,70,62,50),A('Islamabad','I-8 Markaz',150,72,60,62),A('Islamabad','Blue Area',300,90,78,85),A('Islamabad','DHA Phase 2',140,60,72,40),
+A('Rawalpindi','Saddar',190,92,55,88),A('Rawalpindi','Satellite Town',110,75,58,65),A('Rawalpindi','Commercial Market',130,78,56,70),A('Rawalpindi','Bahria Town Ph 7',120,66,74,45),A('Rawalpindi','Chaklala Scheme 3',90,62,52,40),A('Rawalpindi','Gulraiz',85,58,54,35)];
+function calc(a,t,j){j=j||{cust:1,tk:1,rent:1};
+const cust=t.cu*(.45+a.foot/100*1.1)*(1-a.comp/100*.45)*j.cust;
+const ticket=t.tk*(.8+a.inc/100*.5)*j.tk;
+const rev=cust*ticket*28, rent=a.rent*t.sq*j.rent;
+const cost=rev*t.cogs+t.staff+rent+rev*.04+60000, profit=rev-cost;
+const startup=t.capex+rent*3+400000, margin=rev?profit/rev:-1;
+const fit=clamp(100-Math.abs(a.inc-t.inc)*1.2), ps=clamp(50+margin*250);
+const score=Math.round(.28*a.foot+.22*fit+.25*(100-a.comp)+.25*ps);
+const cum=[...Array(13).keys()].map(m=>-startup+profit*m);
+return{cust,ticket,rev,rent,cost,profit,startup,margin,fit,ps,score,cum,be:profit>0?startup/profit:null};}
+function swot(a,r){const s=[],w=[],o=[],t=[];
+a.foot>=75?s.push('High foot traffic'):w.push('Moderate foot traffic');
+r.fit>=75?s.push('Customer income matches this business'):w.push('Income level is a weak match');
+a.comp<=50?o.push('Few direct competitors: room to lead the area'):t.push('Crowded area: expect price pressure');
+r.margin>.2?s.push('Healthy estimated margin'):w.push('Thin margin leaves little room for error');
+a.rent>=200?t.push('High rent can erase profit if sales dip'):o.push('Manageable rent keeps break-even closer');
+return{s,w,o,t};}
+return{TYPES,AREAS,calc,swot};})();
+
+const S={t:'cafe',c:'Islamabad',a:null,b:8e6,j:{cust:1,tk:1,rent:1}},$=s=>document.querySelector(s);
+const M=n=>(n<0?'-':'')+'PKR '+(Math.abs(n)>=1e6?(Math.abs(n)/1e6).toFixed(2)+'M':Math.round(Math.abs(n)/1e3)+'K');
+$('#t').innerHTML=Object.entries(VL.TYPES).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
+$('#t').onchange=e=>{S.t=e.target.value;draw()};$('#c').onchange=e=>{S.c=e.target.value;S.a=null;draw()};$('#b').oninput=e=>{S.b=+e.target.value;draw()};
+function chart(cum){const W=600,H=190,mn=Math.min(...cum),mx=Math.max(0,...cum),y=v=>8+(mx-v)/(mx-mn||1)*(H-24),x=i=>10+i*(W-20)/12;
+const p=cum.map((v,i)=>x(i)+','+y(v)).join(' ');
+return`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cumulative cash over 12 months"><line x1="10" x2="${W-10}" y1="${y(0)}" y2="${y(0)}" stroke="var(--mut)" stroke-dasharray="4"/><polyline points="${p}" fill="none" stroke="var(--ac)" stroke-width="3"/><text x="12" y="${H-2}" fill="var(--mut)" font-size="12">Month 0</text><text x="${W-62}" y="${H-2}" fill="var(--mut)" font-size="12">Month 12</text></svg>`}
+function draw(){const t=VL.TYPES[S.t],L=VL.AREAS.filter(a=>a.c===S.c).map(a=>({a,r:VL.calc(a,t,S.j)})).sort((p,q)=>q.r.score-p.r.score);
+if(!L.find(x=>x.a.n===S.a))S.a=L[0].a.n;
+$('#list').innerHTML=L.map(({a,r})=>`<button class="row" aria-pressed="${a.n===S.a}" data-n="${a.n}"><b>${a.n}</b> <span style="float:right">${r.score}/100</span><div class="bar"><i style="width:${r.score}%"></i></div></button>`).join('');
+document.querySelectorAll('.row').forEach(b=>b.onclick=()=>{S.a=b.dataset.n;draw()});
+const {a,r}=L.find(x=>x.a.n===S.a),w=VL.swot(a,r),li=x=>x.length?x.map(i=>`<li>${i}</li>`).join(''):'<li>None flagged</li>';
+const sl=(k,l)=>`<label>${l}: <b>${Math.round(S.j[k]*100)}%</b><input type="range" min="0.6" max="1.4" step="0.05" value="${S.j[k]}" data-k="${k}" style="width:100%"></label>`;
+$('#out').innerHTML=`<div class="card"><h2>${t.n} in ${a.n}</h2><div class="sc">${r.score}<small style="font:16px system-ui"> / 100 opportunity</small></div>
+<div class="k"><div><b>${M(r.startup)}</b><span>Startup cost</span></div><div><b>${M(r.rev)}</b><span>Revenue per month</span></div><div><b class="${r.profit<0?'warn':''}">${M(r.profit)}</b><span>Profit per month</span></div><div><b>${r.be?r.be.toFixed(1)+' months':'No payback'}</b><span>Break-even</span></div></div>
+${r.startup>S.b?`<p class="warn">Startup cost is ${M(r.startup-S.b)} above your budget.</p>`:`<p>Fits your budget with ${M(S.b-r.startup)} to spare.</p>`}
+${chart(r.cum)}<small>Cumulative cash in the first 12 months</small></div>
+<div class="card"><h2>What if...</h2>${sl('cust','Customers per day')}${sl('tk','Average price')}${sl('rent','Rent')}</div>
+<div class="card"><h2>SWOT</h2><div class="sw"><div><b>Strengths</b><ul>${li(w.s)}</ul></div><div><b>Weaknesses</b><ul>${li(w.w)}</ul></div><div><b>Opportunities</b><ul>${li(w.o)}</ul></div><div><b>Threats</b><ul>${li(w.t)}</ul></div></div></div>
+<div class="card"><h2>Launch plan</h2><ul><li><b>Days 1-30:</b> visit ${a.n} at three different hours, count customers, confirm rent and sign the lease.</li><li><b>Days 31-60:</b> fit out, hire ${t.n==='Gym'?'trainers':'staff'}, register the business and set prices.</li><li><b>Days 61-90:</b> soft launch, collect feedback, compare real sales against ${M(r.rev)} per month.</li></ul></div>`;
+document.querySelectorAll('input[data-k]').forEach(i=>i.oninput=()=>{S.j[i.dataset.k]=+i.value;draw();const n=document.querySelector(`input[data-k="${i.dataset.k}"]`);n&&n.focus()})}
+draw();
+</script></body></html>
